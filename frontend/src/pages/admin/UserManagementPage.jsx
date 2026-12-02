@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { listUsers, updateUserRole, updateUserStatus } from '../../api/adminApi'
+import { admin } from '../../api/seminarApi'
 import { errorMessage } from '../../api/client'
 import { useAuth } from '../../auth/useAuth'
 import { ROLE_LABELS, ROLES } from '../../auth/roles'
@@ -48,6 +49,12 @@ export default function UserManagementPage() {
 
   const changeRole = (u, role) =>
     run(u, () => updateUserRole(u.id, role), `${u.fullName} is now ${ROLE_LABELS[role]}.`)
+
+  // Name correction so certificates print the right name.
+  const rename = (u) => {
+    const name = window.prompt(`Correct the name for ${u.email}:`, u.fullName)
+    if (name && name.trim() && name.trim() !== u.fullName) run(u, () => admin.rename(u.id, name.trim()), 'Name updated.')
+  }
 
   const toggleStatus = (u) =>
     run(
@@ -143,6 +150,7 @@ export default function UserManagementPage() {
                           >
                             {u.enabled === false ? 'Enable' : 'Disable'}
                           </button>
+                          <button className="btn btn-sm btn-ghost" disabled={busy} onClick={() => rename(u)}>Edit name</button>
                         </div>
                       )}
                     </td>

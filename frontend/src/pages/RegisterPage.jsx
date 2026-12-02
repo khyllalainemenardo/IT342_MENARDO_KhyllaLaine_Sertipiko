@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/useAuth'
 import { DASHBOARD_PATH } from '../auth/roles'
@@ -8,6 +8,7 @@ import { PASSWORD_RULES, SCHOOL_DOMAIN, validateRegistration } from '../utils/va
 import Logo from '../components/Logo'
 import Spinner from '../components/Spinner'
 import FormField from '../components/FormField'
+import Recaptcha from '../components/Recaptcha'
 
 const EMPTY = { fullName: '', email: '', department: '', password: '', confirmPassword: '' }
 
@@ -21,6 +22,9 @@ export default function RegisterPage() {
   const [touched, setTouched] = useState({})
   const [serverError, setServerError] = useState('')
   const [submitting, setSubmitting] = useState(false)
+  const [captcha, setCaptcha] = useState('')
+  const [captchaReset, setCaptchaReset] = useState(0)
+  const onCaptcha = useCallback((t) => setCaptcha(t), [])
 
   if (status === 'loading') return <Spinner full label="Loading…" />
   if (status === 'authenticated') return <Navigate to={DASHBOARD_PATH[user.role]} replace />
@@ -57,6 +61,7 @@ export default function RegisterPage() {
         department: form.department.trim(),
         password: form.password,
         confirmPassword: form.confirmPassword,
+        recaptchaToken: captcha,
       })
       navigate('/login', { replace: true, state: { registered: true, email } })
     } catch (err) {
@@ -68,6 +73,7 @@ export default function RegisterPage() {
       } else {
         setServerError(errorMessage(err, 'Registration failed. Please try again.'))
       }
+      setCaptchaReset((n) => n + 1)
       setSubmitting(false)
     }
   }
@@ -141,6 +147,7 @@ export default function RegisterPage() {
           maxLength={72}
         />
 
+        <Recaptcha onToken={onCaptcha} resetKey={captchaReset} />
         <button className="btn btn-primary btn-block" type="submit" disabled={submitting}>
           {submitting ? 'Creating account…' : 'Create account'}
         </button>

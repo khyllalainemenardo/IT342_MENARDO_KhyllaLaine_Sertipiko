@@ -27,6 +27,8 @@ public record RegisterRequest(
         String password,
 
         @NotBlank(message = "Please confirm your password.")
-        String confirmPassword
+        String confirmPassword,
+
+        String recaptchaToken
 ) {
 }

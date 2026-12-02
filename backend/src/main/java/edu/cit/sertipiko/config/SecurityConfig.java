@@ -56,7 +56,7 @@ public class SecurityConfig {
                                 "/api/auth/password/forgot", "/api/auth/password/reset").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/auth/password/reset/validate").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/auth/csrf").permitAll()
-                        .requestMatchers("/api/auth/logout", "/error").permitAll()
+                        .requestMatchers("/api/auth/logout", "/api/public/**", "/error").permitAll()
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         .requestMatchers("/api/organizer/**").hasRole("ORGANIZER")
                         .requestMatchers("/api/participant/**").hasRole("PARTICIPANT")
