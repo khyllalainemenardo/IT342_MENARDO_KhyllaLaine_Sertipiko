@@ -16,6 +16,8 @@ public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificat
 
     boolean existsByQrToken(String qrToken);
 
+    Optional<User> findByQrToken(String qrToken);
+
     boolean existsByRole(Role role);
 
     long countByRole(Role role);
