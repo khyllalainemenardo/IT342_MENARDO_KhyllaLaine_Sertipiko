@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/useAuth'
 import { DASHBOARD_PATH } from '../auth/roles'
@@ -6,6 +6,7 @@ import { errorMessage } from '../api/client'
 import Logo from '../components/Logo'
 import Spinner from '../components/Spinner'
 import FormField from '../components/FormField'
+import Recaptcha from '../components/Recaptcha'
 
 export default function LoginPage() {
   const { status, user, login, sessionExpired, clearSessionExpired } = useAuth()
@@ -17,6 +18,9 @@ export default function LoginPage() {
   const [fieldErrors, setFieldErrors] = useState({})
   const [error, setError] = useState('')
   const [submitting, setSubmitting] = useState(false)
+  const [captcha, setCaptcha] = useState('')
+  const [captchaReset, setCaptchaReset] = useState(0)
+  const onCaptcha = useCallback((t) => setCaptcha(t), [])
 
   const notice = location.state?.registered
     ? 'Account created. You can now sign in.'
@@ -42,7 +46,7 @@ export default function LoginPage() {
 
     setSubmitting(true)
     try {
-      const u = await login(email.trim().toLowerCase(), password)
+      const u = await login(email.trim().toLowerCase(), password, captcha)
       const from = location.state?.from
       // Only go back to the page they wanted if their role may open it.
       const target = from && from.startsWith(DASHBOARD_PATH[u.role]) ? from : DASHBOARD_PATH[u.role]
@@ -54,6 +58,7 @@ export default function LoginPage() {
       else if (s === 429) setError('Too many sign-in attempts. Please wait a moment and try again.')
       else setError(errorMessage(err, 'Sign-in failed. Please try again.'))
       setPassword('')
+      setCaptchaReset((n) => n + 1)
       setSubmitting(false)
     }
   }
@@ -93,6 +98,7 @@ export default function LoginPage() {
         />
         <Link className="link-right" to="/forgot-password">Forgot password?</Link>
 
+        <Recaptcha onToken={onCaptcha} resetKey={captchaReset} />
         <button className="btn btn-primary btn-block" type="submit" disabled={submitting}>
           {submitting ? 'Signing in…' : 'Sign in'}
         </button>

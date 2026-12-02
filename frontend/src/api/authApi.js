@@ -5,8 +5,8 @@ export async function registerAccount(payload) {
   return data
 }
 
-export async function loginWithPassword(email, password) {
-  const { data } = await api.post('/api/auth/login', { email, password })
+export async function loginWithPassword(email, password, recaptchaToken) {
+  const { data } = await api.post('/api/auth/login', { email, password, recaptchaToken })
   return data
 }
 

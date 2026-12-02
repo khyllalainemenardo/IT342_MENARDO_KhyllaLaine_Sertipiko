@@ -31,8 +31,8 @@ export function AuthProvider({ children }) {
   }, [])
 
   // Throws on failure so the login form can show the server's message.
-  const login = useCallback(async (email, password) => {
-    const u = toUser(await loginWithPassword(email, password))
+  const login = useCallback(async (email, password, recaptchaToken) => {
+    const u = toUser(await loginWithPassword(email, password, recaptchaToken))
     setUser(u)
     setStatus('authenticated')
     setSessionExpired(false)
