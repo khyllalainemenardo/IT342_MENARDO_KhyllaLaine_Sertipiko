@@ -1,5 +1,6 @@
 package edu.cit.sertipiko.controller;
 
+import edu.cit.sertipiko.client.RecaptchaClient;
 import edu.cit.sertipiko.dto.LoginRequest;
 import edu.cit.sertipiko.dto.RegisterRequest;
 import edu.cit.sertipiko.dto.UserResponse;
@@ -31,13 +32,16 @@ public class AuthController {
     private final AuthService authService;
     private final UserRepository userRepository;
     private final SessionAuthenticator sessionAuthenticator;
+    private final RecaptchaClient recaptcha;
 
     public AuthController(AuthService authService,
                           UserRepository userRepository,
-                          SessionAuthenticator sessionAuthenticator) {
+                          SessionAuthenticator sessionAuthenticator,
+                          RecaptchaClient recaptcha) {
         this.authService = authService;
         this.userRepository = userRepository;
         this.sessionAuthenticator = sessionAuthenticator;
+        this.recaptcha = recaptcha;
     }
 
     @GetMapping("/csrf")
@@ -47,7 +51,8 @@ public class AuthController {
 
     @PostMapping("/register")
     @ResponseStatus(HttpStatus.CREATED)
-    public UserResponse register(@Valid @RequestBody RegisterRequest request) {
+    public UserResponse register(@Valid @RequestBody RegisterRequest request, HttpServletRequest httpRequest) {
+        recaptcha.verify(request.recaptchaToken(), httpRequest.getRemoteAddr());
         return UserResponse.forAdmin(authService.register(request));
     }
 
@@ -55,6 +60,7 @@ public class AuthController {
     public UserResponse login(@Valid @RequestBody LoginRequest request,
                               HttpServletRequest httpRequest,
                               HttpServletResponse httpResponse) {
+        recaptcha.verify(request.recaptchaToken(), httpRequest.getRemoteAddr());
         User user = authService.authenticate(request);
         sessionAuthenticator.signIn(user, Instant.now().truncatedTo(ChronoUnit.MICROS), httpRequest, httpResponse);
         return UserResponse.self(user);
