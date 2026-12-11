@@ -15,7 +15,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 
 /** ISS-03: names outside Western European letters must be drawn on the certificate. */
-class CertificatePdfTest {
+public class CertificatePdfTest {
 
     @Test
     void render_unicodeNames_drawsEveryCharacter() throws Exception {
@@ -42,7 +42,7 @@ class CertificatePdfTest {
         assertThatCode(() -> CertificateFonts.unsupported(null)).doesNotThrowAnyException();
     }
 
-    static CertificateTemplate template() throws Exception {
+    public static CertificateTemplate template() throws Exception {
         BufferedImage img = new BufferedImage(1200, 800, BufferedImage.TYPE_INT_RGB);
         ByteArrayOutputStream png = new ByteArrayOutputStream();
         ImageIO.write(img, "png", png);
