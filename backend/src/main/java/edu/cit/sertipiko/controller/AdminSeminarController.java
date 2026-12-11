@@ -8,6 +8,10 @@ import edu.cit.sertipiko.security.AppUserDetails;
 import edu.cit.sertipiko.service.AttendanceService;
 import edu.cit.sertipiko.service.SeminarService;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import edu.cit.sertipiko.dto.PageResponse;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -17,6 +21,7 @@ import java.time.LocalDate;
 import java.util.List;
 
 @RestController
+@Validated
 @RequestMapping("/api/admin")
 @PreAuthorize("hasRole('ADMIN')")
 public class AdminSeminarController {
@@ -30,8 +35,12 @@ public class AdminSeminarController {
     }
 
     @GetMapping("/seminars")
-    public List<SeminarResponse> list(@RequestParam(required = false) SeminarStatus status) {
-        return seminars.listForAdmin(status);
+    public PageResponse<SeminarResponse> list(
+            @RequestParam(required = false) SeminarStatus status,
+            @RequestParam(defaultValue = "0") @Min(value = 0, message = "Page must be 0 or more.") int page,
+            @RequestParam(defaultValue = "20") @Min(value = 1, message = "Size must be 1 to 100.")
+            @Max(value = 100, message = "Size must be 1 to 100.") int size) {
+        return seminars.listForAdmin(status, page, size);
     }
 
     @PostMapping("/seminars/{id}/approve")

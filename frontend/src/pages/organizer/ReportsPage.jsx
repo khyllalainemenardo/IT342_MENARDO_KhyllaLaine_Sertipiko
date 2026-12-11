@@ -10,8 +10,8 @@ export default function OrganizerReportsPage() {
   const [error, setError] = useState('')
 
   useEffect(() => {
-    org.list()
-      .then((list) => Promise.all(list.filter((s) => s.status === 'APPROVED' || s.status === 'COMPLETED')
+    Promise.all([org.list({ status: 'APPROVED', size: 100 }), org.list({ status: 'COMPLETED', size: 100 })])
+      .then(([a, c]) => Promise.all([...a.content, ...c.content]
         .map((s) => org.attendance(s.id).then((r) => ({ s, sum: r.summary })))))
       .then(setRows)
       .catch((e) => { setError(errorMessage(e)); setRows([]) })

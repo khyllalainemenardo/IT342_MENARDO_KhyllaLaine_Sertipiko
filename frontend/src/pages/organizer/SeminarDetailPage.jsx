@@ -146,7 +146,10 @@ export default function SeminarDetailPage() {
         )}
         <div className="actions">
           <button className="btn btn-sm btn-primary" disabled={busy || s.phase !== 'ENDED' || !tpl}
-            onClick={() => run(() => org.release(id))}>{locked ? 'Issue to remaining eligible' : 'Release certificates'}</button>
+            onClick={() => window.confirm(locked
+              ? 'Issue certificates to participants who became eligible since the last release?'
+              : 'Release certificates now? The template and layout are locked after release, and certificates cannot be changed.')
+              && run(() => org.release(id))}>{locked ? 'Issue to remaining eligible' : 'Release certificates'}</button>
           {locked && <button className="btn btn-sm btn-ghost" disabled={busy} onClick={() => run(() => org.retry(id))}>Retry failed deliveries</button>}
           {locked && <button className="btn btn-sm btn-ghost" onClick={load}>Refresh status</button>}
         </div>

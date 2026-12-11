@@ -4,20 +4,25 @@ import { org } from '../../api/seminarApi'
 import { errorMessage } from '../../api/client'
 import { Badge, fmt } from '../../utils/format'
 import Spinner from '../../components/Spinner'
+import Pager from '../../components/Pager'
 
 // FR-08 to FR-12: the organizer's seminars and their approval status, plus the Google Drive connection.
 export default function OrganizerSeminarsPage() {
   const [params] = useSearchParams()
-  const [list, setList] = useState(null)
+  const [data, setData] = useState(null)
+  const [page, setPage] = useState(0)
   const [drive, setDrive] = useState(null)
   const [error, setError] = useState('')
   const driveResult = params.get('drive')
 
   useEffect(() => {
-    org.list().then(setList).catch((e) => { setError(errorMessage(e)); setList([]) })
     // Drive is optional: if its status cannot be loaded, the Drive card is simply hidden.
     org.driveStatus().then(setDrive).catch(() => setDrive(null))
   }, [])
+  useEffect(() => {
+    org.list({ page }).then(setData).catch((e) => { setError(errorMessage(e)); setData({ content: [], page: 0, totalPages: 0 }) })
+  }, [page])
+  const list = data?.content
 
   async function connect() {
     try {
@@ -27,6 +32,7 @@ export default function OrganizerSeminarsPage() {
     }
   }
   async function disconnect() {
+    if (!window.confirm('Disconnect Google Drive? Certificates already saved stay in your Drive.')) return
     setError('')
     try {
       await org.driveDisconnect()
@@ -84,6 +90,7 @@ export default function OrganizerSeminarsPage() {
           </table>
         </div>
       )}
+      <Pager data={data} onPage={setPage} />
     </section>
   )
 }

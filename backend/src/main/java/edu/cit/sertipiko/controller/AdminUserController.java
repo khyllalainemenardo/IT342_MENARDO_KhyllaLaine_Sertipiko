@@ -8,7 +8,10 @@ import edu.cit.sertipiko.entity.Role;
 import edu.cit.sertipiko.security.AppUserDetails;
 import edu.cit.sertipiko.service.AdminUserService;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Size;
+import edu.cit.sertipiko.dto.PageResponse;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -20,7 +23,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.util.List;
 
 @RestController
 @Validated
@@ -35,11 +37,14 @@ public class AdminUserController {
     }
 
     @GetMapping
-    public List<UserResponse> list(@RequestParam(required = false) @Size(max = 100, message = "Search text is too long.") String search,
-                                   @RequestParam(required = false) Role role) {
-        return adminUserService.search(search, role).stream()
-                .map(UserResponse::forAdmin)
-                .toList();
+    public PageResponse<UserResponse> list(
+            @RequestParam(required = false) @Size(max = 100, message = "Search text is too long.") String search,
+            @RequestParam(required = false) Role role,
+            @RequestParam(defaultValue = "0") @Min(value = 0, message = "Page must be 0 or more.") int page,
+            @RequestParam(defaultValue = "20") @Min(value = 1, message = "Size must be 1 to 100.")
+            @Max(value = 100, message = "Size must be 1 to 100.") int size) {
+        return PageResponse.of(adminUserService.search(search, role, page, size),
+                l -> l.stream().map(UserResponse::forAdmin).toList());
     }
 
     @PatchMapping("/{id}/role")
