@@ -133,6 +133,11 @@ public class SeminarService {
         if (Duration.between(start, end).compareTo(Duration.ofDays(7)) > 0) {
             throw ApiException.field("endTime", "A seminar can last at most 7 days.");
         }
+        java.util.Set<String> missing = CertificateFonts.unsupported(req.title());
+        if (!missing.isEmpty()) {
+            throw ApiException.field("title", "The title is printed on certificates and these characters cannot be printed: "
+                    + String.join(" ", missing) + ".");
+        }
         if (req.capacity() < registered) {
             throw ApiException.field("capacity", "Capacity cannot be lower than the " + registered + " current registrations.");
         }
