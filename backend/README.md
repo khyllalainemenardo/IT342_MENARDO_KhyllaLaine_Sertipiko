@@ -38,10 +38,9 @@ Copy `.env.example` to `.env` (Windows: `copy .env.example .env`) and fill in:
 
 `.env` is gitignored. Never commit it.
 
-### 3. Add the Maven wrapper (once)
-Go to https://start.spring.io, keep **Maven** and **Java 17**, click **Generate**, unzip,
-and copy only `mvnw`, `mvnw.cmd`, and the `.mvn` folder into this `backend` folder.
-(Or run `mvn wrapper:wrapper` if Maven is installed.)
+### 3. Maven wrapper
+The Maven wrapper (`mvnw`, `mvnw.cmd`, `.mvn/`) is included, so Maven does not need to
+be installed. It downloads the right Maven version the first time it runs.
 
 ### 4. Run
 ```
@@ -51,6 +50,27 @@ mvnw.cmd spring-boot:run        (Windows)
 ```
 The API starts on http://localhost:8080. Then start the frontend (`npm run dev` in
 `frontend`) and open http://localhost:5173.
+
+## Running the backend tests
+
+```
+cd backend
+./mvnw test          (macOS/Linux, Git Bash)
+mvnw.cmd test        (Windows Command Prompt / PowerShell)
+```
+
+The tests need **no database and no API keys**: they run against an in-memory H2
+database (`src/test/resources/application.properties`) with Flyway turned off, and the
+Brevo / Google Drive / reCAPTCHA calls are replaced with mocks or a local fake server.
+Expected result: `Tests run: 32, Failures: 0, Errors: 0` and `BUILD SUCCESS`.
+
+| Test class | What it covers |
+|---|---|
+| `core/SeminarApiTest` | Create seminar (201), validation errors (400), business rules, malformed JSON, unauthenticated (401), wrong role (403), another organizer's seminar (403), unknown ID (404), duplicate / full registration (409), pagination limits |
+| `core/AttendanceAndCertificateApiTest` | QR check-in, check-out, and rejected third scan; another participant's certificate (404); release while the email service is down (certificate still issued, failure recorded, PDF still downloadable) |
+| `account/AccountSecurityApiTest` | Registration (201, 400, 409), BCrypt hash never returned, login lockout stored in the database (ISS-02), CSRF, CORS origin check, JSON 404 |
+| `integration/ExternalIntegrationResilienceTest` | Read timeout on outbound calls, Brevo timeout and HTTP 500, Google Drive upload timeout, reCAPTCHA unreachable → 503 |
+| `service/CertificatePdfTest` | Unicode names (accented, Vietnamese, Cyrillic, Chinese, Korean) drawn on the PDF (ISS-03) |
 
 ## Increment 2 — Profile, Forgot/Reset Password, Change Password
 
