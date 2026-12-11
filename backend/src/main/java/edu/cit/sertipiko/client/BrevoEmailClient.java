@@ -1,6 +1,8 @@
 package edu.cit.sertipiko.client;
 
 import edu.cit.sertipiko.config.AppProperties;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
@@ -16,6 +18,8 @@ import java.util.Map;
 /** Brevo transactional email API (POST /v3/smtp/email). */
 @Component
 public class BrevoEmailClient {
+
+    private static final Logger log = LoggerFactory.getLogger(BrevoEmailClient.class);
 
     public record Attachment(String name, byte[] content) {
     }
@@ -65,10 +69,14 @@ public class BrevoEmailClient {
                     .retrieve()
                     .toBodilessEntity();
         } catch (RestClientResponseException ex) {
-            throw new ExternalServiceException("Brevo rejected the email (HTTP " + ex.getStatusCode().value() + "): "
-                    + shorten(ex.getResponseBodyAsString()), ex);
+            log.warn("Brevo rejected email to {} (HTTP {}): {}", toEmail, ex.getStatusCode().value(),
+                    shorten(ex.getResponseBodyAsString()));
+            throw new ExternalServiceException("The email service rejected the message (HTTP "
+                    + ex.getStatusCode().value() + "). Try again later.", ex);
         } catch (Exception ex) {
-            throw new ExternalServiceException("Could not reach Brevo: " + ex.getMessage(), ex);
+            log.warn("Brevo unreachable for email to {}: {}", toEmail, ex.toString());
+            throw new ExternalServiceException(
+                    "The email service did not respond in time. Click Retry failed deliveries later.", ex);
         }
     }
 
