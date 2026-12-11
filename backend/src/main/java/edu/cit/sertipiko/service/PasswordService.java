@@ -9,6 +9,7 @@ import edu.cit.sertipiko.exception.ApiException;
 import edu.cit.sertipiko.repository.PasswordResetTokenRepository;
 import edu.cit.sertipiko.repository.UserRepository;
 import edu.cit.sertipiko.security.LoginAttemptService;
+import edu.cit.sertipiko.security.PersistentRateLimiter;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -20,11 +21,7 @@ import java.security.NoSuchAlgorithmException;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
-import java.util.ArrayDeque;
-import java.util.Deque;
 import java.util.HexFormat;
-import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
 
 @Service
 public class PasswordService {
@@ -40,7 +37,7 @@ public class PasswordService {
     private final EmailService emailService;
     private final LoginAttemptService loginAttemptService;
     private final AppProperties appProperties;
-    private final Map<String, Deque<Instant>> resetRequests = new ConcurrentHashMap<>();
+    private final PersistentRateLimiter limiter;
 
     public PasswordService(UserRepository userRepository,
                            PasswordResetTokenRepository tokenRepository,
@@ -48,7 +45,8 @@ public class PasswordService {
                            TokenGenerator tokenGenerator,
                            EmailService emailService,
                            LoginAttemptService loginAttemptService,
-                           AppProperties appProperties) {
+                           AppProperties appProperties,
+                           PersistentRateLimiter limiter) {
         this.userRepository = userRepository;
         this.tokenRepository = tokenRepository;
         this.passwordEncoder = passwordEncoder;
@@ -56,6 +54,7 @@ public class PasswordService {
         this.emailService = emailService;
         this.loginAttemptService = loginAttemptService;
         this.appProperties = appProperties;
+        this.limiter = limiter;
     }
 
     @Transactional
@@ -155,18 +154,7 @@ public class PasswordService {
     }
 
     private boolean allowResetRequest(String email) {
-        Instant now = Instant.now();
-        Deque<Instant> times = resetRequests.computeIfAbsent(email, k -> new ArrayDeque<>());
-        synchronized (times) {
-            while (!times.isEmpty() && times.peekFirst().isBefore(now.minus(RESET_REQUEST_WINDOW))) {
-                times.pollFirst();
-            }
-            if (times.size() >= MAX_RESET_REQUESTS) {
-                return false;
-            }
-            times.addLast(now);
-            return true;
-        }
+        return limiter.tryAcquire("reset:" + email, MAX_RESET_REQUESTS, RESET_REQUEST_WINDOW);
     }
 
     static String hash(String rawToken) {
