@@ -19,6 +19,8 @@ Supabase SQL Editor any more.
 - A new, empty database gets V1, V2, V3, and V4.
 - A database that was set up by hand from V1 to V3 (earlier increments) is
   *baselined* at version 3 on the first start, so only V4 and later run on it.
+- Flyway records what it applied in `sertipiko_schema_history`. An older
+  `flyway_schema_history` table, if the database has one, is ignored.
 
 Every script enables Row Level Security and revokes access from the `anon` and
 `authenticated` roles, so tables (including password hashes) cannot be read
