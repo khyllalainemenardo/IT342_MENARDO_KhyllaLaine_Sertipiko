@@ -18,6 +18,11 @@ import edu.cit.sertipiko.service.DriveService;
 import edu.cit.sertipiko.service.SeminarService;
 import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import edu.cit.sertipiko.dto.PageResponse;
+import edu.cit.sertipiko.entity.SeminarStatus;
+import org.springframework.validation.annotation.Validated;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpHeaders;
@@ -35,6 +40,7 @@ import java.util.List;
 import java.util.Map;
 
 @RestController
+@Validated
 @RequestMapping("/api/organizer")
 @PreAuthorize("hasRole('ORGANIZER')")
 public class OrganizerController {
@@ -60,8 +66,13 @@ public class OrganizerController {
     // ----- seminars -----
 
     @GetMapping("/seminars")
-    public List<SeminarResponse> list(@AuthenticationPrincipal AppUserDetails me) {
-        return seminars.listForOrganizer(me.getId());
+    public PageResponse<SeminarResponse> list(
+            @AuthenticationPrincipal AppUserDetails me,
+            @RequestParam(required = false) SeminarStatus status,
+            @RequestParam(defaultValue = "0") @Min(value = 0, message = "Page must be 0 or more.") int page,
+            @RequestParam(defaultValue = "20") @Min(value = 1, message = "Size must be 1 to 100.")
+            @Max(value = 100, message = "Size must be 1 to 100.") int size) {
+        return seminars.listForOrganizer(me.getId(), status, page, size);
     }
 
     @PostMapping("/seminars")
@@ -172,6 +183,10 @@ public class OrganizerController {
             try {
                 drive.finishConnect(me.getId(), code);
                 result = "connected";
+                int queued = certificates.requeueDriveUploads(me.getId());
+                if (queued > 0) {
+                    log.info("Queued {} skipped certificate upload(s) after organizer {} connected Drive", queued, me.getId());
+                }
             } catch (Exception e) {
                 log.warn("Drive connection failed: {}", e.getMessage());
             }

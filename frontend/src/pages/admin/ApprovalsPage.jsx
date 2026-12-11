@@ -3,18 +3,22 @@ import { admin } from '../../api/seminarApi'
 import { errorMessage } from '../../api/client'
 import { Badge, fmt } from '../../utils/format'
 import Spinner from '../../components/Spinner'
+import Pager from '../../components/Pager'
 
 // FR-10, FR-11: approve or reject seminars before registration opens.
 export default function ApprovalsPage() {
   const [status, setStatus] = useState('PENDING')
-  const [list, setList] = useState(null)
+  const [data, setData] = useState(null)
+  const [page, setPage] = useState(0)
+  const list = data?.content
   const [msg, setMsg] = useState({})
   const [busy, setBusy] = useState(null)
 
   const load = useCallback(() => {
-    setList(null)
-    admin.seminars(status).then(setList).catch((e) => { setMsg({ error: errorMessage(e) }); setList([]) })
-  }, [status])
+    setData(null)
+    admin.seminars(status, page).then(setData)
+      .catch((e) => { setMsg({ error: errorMessage(e) }); setData({ content: [], page: 0, totalPages: 0 }) })
+  }, [status, page])
   useEffect(() => { load() }, [load])
 
   async function decide(s, approve) {
@@ -40,7 +44,7 @@ export default function ApprovalsPage() {
     <section>
       <h1 className="page-title">Seminar Approvals</h1>
       <div className="toolbar">
-        <select className="input" value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Status">
+        <select className="input" value={status} onChange={(e) => { setStatus(e.target.value); setPage(0) }} aria-label="Status">
           {['PENDING', 'APPROVED', 'REJECTED', 'CANCELLED', 'COMPLETED', ''].map((v) => <option key={v} value={v}>{v ? v.toLowerCase() : 'all'}</option>)}
         </select>
       </div>
@@ -75,6 +79,7 @@ export default function ApprovalsPage() {
           </table>
         </div>
       )}
+      <Pager data={data} onPage={setPage} />
     </section>
   )
 }

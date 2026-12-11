@@ -10,6 +10,7 @@ public record AppProperties(
         String schoolDomain,
         String frontendUrl,
         String timezone,
+        String corsAllowedOrigins,
         Admin admin,
         PasswordReset passwordReset,
         Mail mail,
@@ -43,6 +44,21 @@ public record AppProperties(
     public String normalizedFrontendUrl() {
         String url = frontendUrl == null || frontendUrl.isBlank() ? "http://localhost:5173" : frontendUrl.trim();
         return url.endsWith("/") ? url.substring(0, url.length() - 1) : url;
+    }
+
+    /** FRONTEND_URL plus the comma-separated CORS_ALLOWED_ORIGINS, without trailing slashes. */
+    public java.util.List<String> allowedOrigins() {
+        java.util.LinkedHashSet<String> origins = new java.util.LinkedHashSet<>();
+        origins.add(normalizedFrontendUrl());
+        if (StringUtils.hasText(corsAllowedOrigins)) {
+            for (String o : corsAllowedOrigins.split(",")) {
+                String t = o.trim();
+                if (!t.isEmpty()) {
+                    origins.add(t.endsWith("/") ? t.substring(0, t.length() - 1) : t);
+                }
+            }
+        }
+        return java.util.List.copyOf(origins);
     }
 
     public int resetExpiryMinutes() {

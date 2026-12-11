@@ -12,6 +12,7 @@ import edu.cit.sertipiko.repository.CertificateTemplateRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.scheduling.annotation.Async;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 
@@ -65,6 +66,19 @@ public class CertificateDelivery {
         }
     }
 
+    /**
+     * Picks up certificates still PENDING long after they were issued, for example when the
+     * backend restarted in the middle of a delivery run.
+     */
+    @Scheduled(fixedDelay = 600_000, initialDelay = 120_000)
+    public void resumeStuckDeliveries() {
+        List<Long> ids = certificates.findIdsPendingSince(Instant.now().minusSeconds(600));
+        if (!ids.isEmpty()) {
+            log.info("Resuming delivery of {} pending certificate(s)", ids.size());
+            deliverAll(ids);
+        }
+    }
+
     private void deliver(Long id) {
         Job job = tx.execute(s -> {
             Certificate c = certificates.findWithSeminar(id).orElse(null);
@@ -89,9 +103,14 @@ public class CertificateDelivery {
                 fileId = driveService.upload(job.organizerId(), job.seminarId(), job.title(),
                         job.name() + " - Certificate.pdf", job.pdf());
                 drive = fileId == null ? DriveStatus.NOT_CONNECTED : DriveStatus.UPLOADED;
-            } catch (ExternalServiceException | IllegalStateException e) {
+            } catch (ExternalServiceException e) {
                 drive = DriveStatus.FAILED;
                 driveError = e.getMessage();
+                log.warn("Certificate {} Drive upload failed: {}", id, e.getMessage());
+            } catch (RuntimeException e) {
+                drive = DriveStatus.FAILED;
+                driveError = "Upload to Google Drive failed. Click Retry failed deliveries.";
+                log.error("Certificate {} Drive upload failed unexpectedly", id, e);
             }
         }
         String mailError = null;
@@ -102,6 +121,10 @@ public class CertificateDelivery {
                 sent = true;
             } catch (ExternalServiceException e) {
                 mailError = e.getMessage();
+                log.warn("Certificate {} email failed: {}", id, e.getMessage());
+            } catch (RuntimeException e) {
+                mailError = "Sending the email failed. Click Retry failed deliveries.";
+                log.error("Certificate {} email failed unexpectedly", id, e);
             }
         }
 

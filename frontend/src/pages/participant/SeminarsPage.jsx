@@ -62,7 +62,7 @@ export default function SeminarsPage() {
                   <strong>Seats left:</strong> {s.seatsLeft} of {s.capacity}</p>
                 {registered ? (
                   <button className="btn btn-sm btn-ghost" disabled={busy === s.id}
-                    onClick={() => act(s.id, () => part.unregister(s.id), 'Registration cancelled.')}>Cancel registration</button>
+                    onClick={() => window.confirm(`Cancel your registration for "${s.title}"?`) && act(s.id, () => part.unregister(s.id), 'Registration cancelled.')}>Cancel registration</button>
                 ) : (
                   <button className="btn btn-sm btn-primary" disabled={busy === s.id || s.seatsLeft === 0}
                     onClick={() => act(s.id, () => part.register(s.id), `Registered for ${s.title}. A confirmation email is on its way.`)}>

@@ -6,6 +6,8 @@ import edu.cit.sertipiko.entity.UserStatus;
 import edu.cit.sertipiko.exception.ApiException;
 import edu.cit.sertipiko.repository.UserRepository;
 import jakarta.persistence.criteria.Predicate;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.http.HttpStatus;
@@ -27,7 +29,7 @@ public class AdminUserService {
     }
 
     @Transactional(readOnly = true)
-    public List<User> search(String search, Role role) {
+    public Page<User> search(String search, Role role, int page, int size) {
         String q = search == null ? "" : search.trim().toLowerCase(Locale.ROOT);
         Specification<User> spec = (root, query, cb) -> {
             List<Predicate> predicates = new ArrayList<>();
@@ -42,7 +44,7 @@ public class AdminUserService {
             }
             return cb.and(predicates.toArray(new Predicate[0]));
         };
-        return userRepository.findAll(spec, Sort.by(Sort.Direction.DESC, "createdAt"));
+        return userRepository.findAll(spec, PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt")));
     }
 
     @Transactional
@@ -66,6 +68,7 @@ public class AdminUserService {
     public User updateName(Long targetId, String fullName) {
         User target = userRepository.findById(targetId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "User not found."));
+        AuthService.requirePrintableName(fullName);
         target.setFullName(AuthService.normalizeName(fullName));
         return userRepository.save(target);
     }

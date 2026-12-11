@@ -5,6 +5,9 @@ import { org } from '../../api/seminarApi'
 import { errorMessage } from '../../api/client'
 import { fmt } from '../../utils/format'
 
+// Browsers expose the camera only on HTTPS pages or localhost (ISS-04).
+const cameraAllowed = typeof window !== 'undefined' && window.isSecureContext && !!navigator.mediaDevices?.getUserMedia
+
 // FR-18 to FR-23: scan participant QR codes; first scan checks in, second checks out.
 export default function ScannerPage() {
   const [params] = useSearchParams()
@@ -18,7 +21,7 @@ export default function ScannerPage() {
   const busy = useRef(false)
 
   useEffect(() => {
-    org.list().then((l) => setSeminars(l.filter((s) => s.status === 'APPROVED' && s.phase === 'ONGOING'))).catch(() => {})
+    org.list({ status: 'APPROVED', size: 100 }).then((p) => setSeminars(p.content.filter((s) => s.status === 'APPROVED' && s.phase === 'ONGOING'))).catch((e) => setResult({ ok: false, text: errorMessage(e, 'Could not load your seminars.') }))
   }, [])
 
   async function submit(token) {
@@ -54,10 +57,16 @@ export default function ScannerPage() {
           <option value="">Choose an ongoing seminar</option>
           {seminars.map((s) => <option key={s.id} value={s.id}>{s.title}</option>)}
         </select>
-        <button className="btn btn-primary" disabled={!seminarId} onClick={() => setCamera((c) => !c)}>
+        <button className="btn btn-primary" disabled={!seminarId || !cameraAllowed} onClick={() => setCamera((c) => !c)}>
           {camera ? 'Stop camera' : 'Start camera'}
         </button>
       </div>
+      {!cameraAllowed && (
+        <div className="alert alert-warn" role="status">
+          The camera is blocked because this page is not opened over HTTPS. Use Manual entry below, or open
+          Sertipiko with an https:// address (or on this computer at localhost) to scan with the camera.
+        </div>
+      )}
       {seminars.length === 0 && <div className="alert alert-warn">None of your approved seminars is in progress right now.</div>}
 
       {result && (

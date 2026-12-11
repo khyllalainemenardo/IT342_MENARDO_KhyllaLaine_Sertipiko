@@ -1,6 +1,7 @@
 package edu.cit.sertipiko.repository;
 
 import edu.cit.sertipiko.entity.Certificate;
+import edu.cit.sertipiko.entity.DriveStatus;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -23,6 +24,18 @@ public interface CertificateRepository extends JpaRepository<Certificate, Long> 
 
     @Query("select c from Certificate c join fetch c.registration r join fetch r.seminar where c.id = :id")
     Optional<Certificate> findWithSeminar(@Param("id") Long id);
+
+    /** Certificates of this organizer's seminars that are in the given Drive status. */
+    @Query("select c from Certificate c join c.registration r join r.seminar s "
+            + "where s.organizer.id = :organizerId and c.driveStatus = :status")
+    List<Certificate> findByOrganizerAndDriveStatus(@Param("organizerId") Long organizerId,
+                                                    @Param("status") DriveStatus status);
+
+    /** Certificates issued before {@code before} whose email or Drive step is still pending. */
+    @Query("select c.id from Certificate c where c.issuedAt < :before and "
+            + "(c.emailStatus = edu.cit.sertipiko.entity.EmailStatus.PENDING "
+            + "or c.driveStatus = edu.cit.sertipiko.entity.DriveStatus.PENDING)")
+    List<Long> findIdsPendingSince(@Param("before") java.time.Instant before);
 
     /** Rows of [seminarId, count] of issued certificates. */
     @Query("select c.registration.seminar.id, count(c) from Certificate c "
