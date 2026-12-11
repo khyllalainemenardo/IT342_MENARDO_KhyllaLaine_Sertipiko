@@ -15,6 +15,14 @@ npm run dev               # http://localhost:5173
 
 The Spring Boot backend must be running at `VITE_BACKEND_URL` (default `http://localhost:8080`).
 
+### Scanning QR codes with a phone (HTTPS)
+
+Browsers allow the camera only on `https://` pages or on `localhost`. To scan from a
+phone on the same Wi-Fi during development, set `VITE_DEV_HTTPS=true` in `.env`, run
+`npm run dev`, and open `https://<this-computer's-IP>:5173` on the phone (accept the
+self-signed certificate warning once). Without HTTPS the Scanner page says the camera
+is blocked and the organizer can still use **Manual entry**.
+
 ## How authentication works
 
 | Requirement | Implementation |
