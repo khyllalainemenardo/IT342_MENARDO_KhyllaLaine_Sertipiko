@@ -123,6 +123,16 @@ public class Certificate {
         return changed;
     }
 
+    /** Puts an upload that was skipped (Drive not connected) back in the queue. */
+    public boolean requeueDriveUpload() {
+        if (driveStatus != DriveStatus.NOT_CONNECTED && driveStatus != DriveStatus.FAILED) {
+            return false;
+        }
+        driveStatus = DriveStatus.PENDING;
+        driveError = null;
+        return true;
+    }
+
     private static String truncate(String s) {
         if (s == null) {
             return null;

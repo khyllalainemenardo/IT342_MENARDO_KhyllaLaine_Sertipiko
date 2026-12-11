@@ -172,6 +172,10 @@ public class OrganizerController {
             try {
                 drive.finishConnect(me.getId(), code);
                 result = "connected";
+                int queued = certificates.requeueDriveUploads(me.getId());
+                if (queued > 0) {
+                    log.info("Queued {} skipped certificate upload(s) after organizer {} connected Drive", queued, me.getId());
+                }
             } catch (Exception e) {
                 log.warn("Drive connection failed: {}", e.getMessage());
             }
