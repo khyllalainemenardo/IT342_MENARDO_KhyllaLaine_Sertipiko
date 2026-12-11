@@ -30,7 +30,10 @@ export default function LoginPage() {
       ? 'You have been signed out.'
       : ''
 
-  useEffect(() => () => clearSessionExpired(), [clearSessionExpired])
+  // Remember on arrival that the session expired, then reset the flag. (Clearing it in an
+  // unmount cleanup hid the notice: the cleanup also runs on re-renders and StrictMode remounts.)
+  const [expiredOnArrival] = useState(sessionExpired)
+  useEffect(() => { clearSessionExpired() }, [clearSessionExpired])
 
   if (status === 'loading') return <Spinner full label="Checking your session…" />
   if (status === 'authenticated' && !submitting) return <Navigate to={DASHBOARD_PATH[user.role]} replace />
@@ -73,10 +76,10 @@ export default function LoginPage() {
         </div>
 
         {error && <div className="alert alert-error" role="alert">{error}</div>}
-        {!error && sessionExpired && (
+        {!error && expiredOnArrival && (
           <div className="alert alert-warn" role="alert">Your session has ended. Please sign in again.</div>
         )}
-        {!error && !sessionExpired && notice && <div className="alert alert-success" role="status">{notice}</div>}
+        {!error && !expiredOnArrival && notice && <div className="alert alert-success" role="status">{notice}</div>}
 
         <FormField
           label="School email"
