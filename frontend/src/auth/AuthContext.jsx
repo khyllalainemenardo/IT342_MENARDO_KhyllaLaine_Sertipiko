@@ -50,6 +50,9 @@ export function AuthProvider({ children }) {
     setStatus('anonymous')
   }, [])
 
+  // Stable, so effects that depend on it do not re-run on every render.
+  const clearSessionExpired = useCallback(() => setSessionExpired(false), [])
+
   useEffect(() => {
     // refresh() only sets state after the request resolves.
     void Promise.resolve().then(refresh)
@@ -72,9 +75,9 @@ export function AuthProvider({ children }) {
       login,
       logout,
       sessionExpired,
-      clearSessionExpired: () => setSessionExpired(false),
+      clearSessionExpired,
     }),
-    [user, status, refresh, login, logout, sessionExpired],
+    [user, status, refresh, login, logout, sessionExpired, clearSessionExpired],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
