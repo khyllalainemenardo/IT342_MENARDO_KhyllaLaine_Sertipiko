@@ -31,6 +31,12 @@ public interface CertificateRepository extends JpaRepository<Certificate, Long> 
     List<Certificate> findByOrganizerAndDriveStatus(@Param("organizerId") Long organizerId,
                                                     @Param("status") DriveStatus status);
 
+    /** Certificates issued before {@code before} whose email or Drive step is still pending. */
+    @Query("select c.id from Certificate c where c.issuedAt < :before and "
+            + "(c.emailStatus = edu.cit.sertipiko.entity.EmailStatus.PENDING "
+            + "or c.driveStatus = edu.cit.sertipiko.entity.DriveStatus.PENDING)")
+    List<Long> findIdsPendingSince(@Param("before") java.time.Instant before);
+
     /** Rows of [seminarId, count] of issued certificates. */
     @Query("select c.registration.seminar.id, count(c) from Certificate c "
             + "where c.registration.seminar.id in :ids group by c.registration.seminar.id")

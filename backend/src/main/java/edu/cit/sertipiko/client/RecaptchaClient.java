@@ -61,7 +61,7 @@ public class RecaptchaClient {
                     .retrieve()
                     .body(Map.class);
         } catch (Exception ex) {
-            log.error("reCAPTCHA verification unavailable: {}", ex.getMessage());
+            log.error("reCAPTCHA verification unavailable: {}", ex.toString());
             throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE,
                     "We could not check the reCAPTCHA right now. Please try again in a moment.");
         }

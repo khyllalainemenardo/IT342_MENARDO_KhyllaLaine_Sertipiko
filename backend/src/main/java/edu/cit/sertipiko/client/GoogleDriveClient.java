@@ -3,6 +3,9 @@ package edu.cit.sertipiko.client;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import edu.cit.sertipiko.config.AppProperties;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.web.client.RestClientException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
@@ -26,6 +29,8 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 @Component
 public class GoogleDriveClient {
+
+    private static final Logger log = LoggerFactory.getLogger(GoogleDriveClient.class);
 
     public static final String SCOPE = "https://www.googleapis.com/auth/drive.file";
     private static final String AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth";
@@ -128,6 +133,8 @@ public class GoogleDriveClient {
             return requireId(res);
         } catch (RestClientResponseException ex) {
             throw driveError("create the Drive folder", ex);
+        } catch (RestClientException ex) {
+            throw unreachable("create the Drive folder", ex);
         }
     }
 
@@ -164,6 +171,8 @@ public class GoogleDriveClient {
                 throw new FolderMissingException("The seminar's Drive folder no longer exists.", ex);
             }
             throw driveError("upload the certificate to Drive", ex);
+        } catch (RestClientException ex) {
+            throw unreachable("upload the certificate to Drive", ex);
         }
     }
 
@@ -177,8 +186,9 @@ public class GoogleDriveClient {
                     .body(form)
                     .retrieve()
                     .toBodilessEntity();
-        } catch (Exception ignored) {
+        } catch (Exception ex) {
             // The local token is deleted either way.
+            log.info("Google token revoke failed (ignored): {}", ex.toString());
         } finally {
             accessTokens.remove(refreshToken);
         }
@@ -198,6 +208,7 @@ public class GoogleDriveClient {
             return res;
         } catch (RestClientResponseException ex) {
             if (ex.getStatusCode().value() == 400 || ex.getStatusCode().value() == 401) {
+                log.warn("Google token request refused (HTTP {})", ex.getStatusCode().value());
                 throw new ExternalServiceException(
                         "Google Drive access was revoked or expired. Reconnect Google Drive and retry.", ex);
             }
@@ -205,7 +216,7 @@ public class GoogleDriveClient {
         } catch (ExternalServiceException ex) {
             throw ex;
         } catch (Exception ex) {
-            throw new ExternalServiceException("Could not reach Google: " + ex.getMessage(), ex);
+            throw unreachable("sign in to Google", ex);
         }
     }
 
@@ -221,8 +232,17 @@ public class GoogleDriveClient {
         throw new ExternalServiceException("Google Drive did not return a file ID.");
     }
 
+    private static ExternalServiceException unreachable(String action, Exception ex) {
+        log.warn("Google Drive unreachable while trying to {}: {}", action, ex.toString());
+        return new ExternalServiceException("Google Drive did not respond in time while trying to " + action
+                + ". Click Retry failed deliveries later.", ex);
+    }
+
     private static ExternalServiceException driveError(String action, RestClientResponseException ex) {
         int status = ex.getStatusCode().value();
+        log.warn("Google Drive error while trying to {} (HTTP {}): {}", action, status,
+                ex.getResponseBodyAsString().length() > 200 ? ex.getResponseBodyAsString().substring(0, 200)
+                        : ex.getResponseBodyAsString());
         String hint = switch (status) {
             case 401 -> " Reconnect Google Drive.";
             case 403 -> " Check the Drive storage quota and permissions.";
