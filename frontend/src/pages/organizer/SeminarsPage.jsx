@@ -15,7 +15,8 @@ export default function OrganizerSeminarsPage() {
 
   useEffect(() => {
     org.list().then(setList).catch((e) => { setError(errorMessage(e)); setList([]) })
-    org.driveStatus().then(setDrive).catch(() => {})
+    // Drive is optional: if its status cannot be loaded, the Drive card is simply hidden.
+    org.driveStatus().then(setDrive).catch(() => setDrive(null))
   }, [])
 
   async function connect() {
@@ -26,8 +27,13 @@ export default function OrganizerSeminarsPage() {
     }
   }
   async function disconnect() {
-    await org.driveDisconnect()
-    setDrive((d) => ({ ...d, connected: false }))
+    setError('')
+    try {
+      await org.driveDisconnect()
+      setDrive((d) => ({ ...d, connected: false }))
+    } catch (e) {
+      setError(errorMessage(e, 'Google Drive could not be disconnected.'))
+    }
   }
 
   if (!list) return <Spinner label="Loading seminars…" />
