@@ -5,6 +5,12 @@ import edu.cit.sertipiko.security.JsonSecurityHandlers;
 import edu.cit.sertipiko.security.SessionUserRefreshFilter;
 import edu.cit.sertipiko.security.SpaCsrfTokenRequestHandler;
 import org.springframework.context.annotation.Bean;
+import org.springframework.security.config.Customizer;
+import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter;
+import org.springframework.web.cors.CorsConfiguration;
+import org.springframework.web.cors.CorsConfigurationSource;
+import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
+import java.util.List;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
@@ -35,12 +41,41 @@ public class SecurityConfig {
         return new HttpSessionSecurityContextRepository();
     }
 
+    /**
+     * CORS: only the React frontend origin (FRONTEND_URL, plus any CORS_ALLOWED_ORIGINS) may call
+     * the API with credentials. A wildcard is refused at startup. In development the Vite proxy
+     * makes requests same-origin, so CORS is only used when the frontend is hosted elsewhere.
+     */
+    @Bean
+    public CorsConfigurationSource corsConfigurationSource(AppProperties props) {
+        List<String> origins = props.allowedOrigins();
+        if (origins.stream().anyMatch(o -> o.contains("*"))) {
+            throw new IllegalStateException("CORS origins must be exact URLs; '*' is not allowed.");
+        }
+        CorsConfiguration cors = new CorsConfiguration();
+        cors.setAllowedOrigins(origins);
+        cors.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
+        cors.setAllowedHeaders(List.of("Content-Type", "Accept", "X-XSRF-TOKEN", "X-Requested-With"));
+        cors.setExposedHeaders(List.of("Content-Disposition"));
+        cors.setAllowCredentials(true);
+        cors.setMaxAge(3600L);
+        UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
+        source.registerCorsConfiguration("/api/**", cors);
+        return source;
+    }
+
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http,
                                                    SecurityContextRepository securityContextRepository,
                                                    UserRepository userRepository,
                                                    JsonSecurityHandlers handlers) throws Exception {
         http
+                .cors(Customizer.withDefaults())
+                .headers(headers -> headers
+                        .contentTypeOptions(Customizer.withDefaults())
+                        .frameOptions(frame -> frame.deny())
+                        .referrerPolicy(ref -> ref.policy(ReferrerPolicyHeaderWriter.ReferrerPolicy.NO_REFERRER))
+                        .contentSecurityPolicy(csp -> csp.policyDirectives("default-src 'none'; frame-ancestors 'none'")))
                 .csrf(csrf -> csrf
                         .csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse())
                         .csrfTokenRequestHandler(new SpaCsrfTokenRequestHandler()))
