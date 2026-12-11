@@ -11,12 +11,17 @@ BCrypt password hashing, and role-based access control (PARTICIPANT, ORGANIZER, 
 
 ## Setup
 
-### 1. Create the table in Supabase
-Supabase dashboard → **SQL Editor** → paste the contents of
-`db/migration/V1__create_users.sql` → **Run**.
+### 1. Database tables (Flyway)
+The SQL migrations in `src/main/resources/db/migration` (V1 to V4) are applied
+automatically by **Flyway** when the backend starts. Nothing has to be pasted into the
+Supabase SQL Editor any more.
 
-The script enables Row Level Security and revokes access from the `anon` and
-`authenticated` roles, so the `users` table (with password hashes) cannot be read
+- A new, empty database gets V1, V2, V3, and V4.
+- A database that was set up by hand from V1 to V3 (earlier increments) is
+  *baselined* at version 3 on the first start, so only V4 and later run on it.
+
+Every script enables Row Level Security and revokes access from the `anon` and
+`authenticated` roles, so tables (including password hashes) cannot be read
 through Supabase's public Data API. The backend connects as `postgres`, which is not
 affected.
 
@@ -49,8 +54,8 @@ The API starts on http://localhost:8080. Then start the frontend (`npm run dev` 
 
 ## Increment 2 — Profile, Forgot/Reset Password, Change Password
 
-Run `db/migration/V2__profile_and_password_reset.sql` in the Supabase SQL Editor once
-(adds `users.password_changed_at` and the `password_reset_tokens` table, RLS enabled).
+`V2__profile_and_password_reset.sql` adds `users.password_changed_at` and the
+`password_reset_tokens` table (RLS enabled). Flyway applies it automatically.
 
 | Requirement | Implementation |
 |---|---|
@@ -124,7 +129,7 @@ src/main/java/edu/cit/sertipiko/
   repository/   UserRepository
   security/     AppUserDetails, LoginAttemptService, SessionUserRefreshFilter, CSRF + JSON handlers
   service/      AuthService, AdminUserService, TokenGenerator
-db/migration/   V1__create_users.sql, V2__profile_and_password_reset.sql
+src/main/resources/db/migration/   V1 to V4 SQL migrations (applied by Flyway)
 ```
 
 ## Troubleshooting
