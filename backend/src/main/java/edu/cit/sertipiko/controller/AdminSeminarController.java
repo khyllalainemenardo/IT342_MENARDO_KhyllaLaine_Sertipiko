@@ -7,6 +7,7 @@ import edu.cit.sertipiko.entity.SeminarStatus;
 import edu.cit.sertipiko.security.AppUserDetails;
 import edu.cit.sertipiko.service.AttendanceService;
 import edu.cit.sertipiko.service.SeminarService;
+import jakarta.validation.Valid;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -40,7 +41,7 @@ public class AdminSeminarController {
 
     @PostMapping("/seminars/{id}/reject")
     public SeminarResponse reject(@AuthenticationPrincipal AppUserDetails me, @PathVariable Long id,
-                                  @RequestBody RejectSeminarRequest req) {
+                                  @Valid @RequestBody RejectSeminarRequest req) {
         return seminars.decide(me.getId(), id, false, req.reason());
     }
 

@@ -21,7 +21,7 @@ export default function ScannerPage() {
   const busy = useRef(false)
 
   useEffect(() => {
-    org.list().then((l) => setSeminars(l.filter((s) => s.status === 'APPROVED' && s.phase === 'ONGOING'))).catch(() => {})
+    org.list().then((l) => setSeminars(l.filter((s) => s.status === 'APPROVED' && s.phase === 'ONGOING'))).catch((e) => setResult({ ok: false, text: errorMessage(e, 'Could not load your seminars.') }))
   }, [])
 
   async function submit(token) {

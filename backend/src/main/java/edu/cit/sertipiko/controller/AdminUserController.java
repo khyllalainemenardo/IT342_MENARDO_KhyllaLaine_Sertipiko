@@ -8,6 +8,8 @@ import edu.cit.sertipiko.entity.Role;
 import edu.cit.sertipiko.security.AppUserDetails;
 import edu.cit.sertipiko.service.AdminUserService;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Size;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -21,6 +23,7 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.List;
 
 @RestController
+@Validated
 @RequestMapping("/api/admin/users")
 @PreAuthorize("hasRole('ADMIN')")
 public class AdminUserController {
@@ -32,7 +35,7 @@ public class AdminUserController {
     }
 
     @GetMapping
-    public List<UserResponse> list(@RequestParam(required = false) String search,
+    public List<UserResponse> list(@RequestParam(required = false) @Size(max = 100, message = "Search text is too long.") String search,
                                    @RequestParam(required = false) Role role) {
         return adminUserService.search(search, role).stream()
                 .map(UserResponse::forAdmin)
