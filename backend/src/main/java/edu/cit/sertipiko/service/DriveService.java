@@ -1,6 +1,7 @@
 package edu.cit.sertipiko.service;
 
 import edu.cit.sertipiko.client.GoogleDriveClient;
+import edu.cit.sertipiko.config.AppProperties;
 import edu.cit.sertipiko.dto.DriveStatusResponse;
 import edu.cit.sertipiko.entity.DriveAccount;
 import edu.cit.sertipiko.exception.ApiException;
@@ -26,21 +27,24 @@ public class DriveService {
     private final UserRepository users;
     private final TokenCipher cipher;
     private final TransactionTemplate tx;
+    private final AppProperties props;
 
     public DriveService(GoogleDriveClient drive, DriveAccountRepository accounts, SeminarRepository seminars,
-                        UserRepository users, TokenCipher cipher, TransactionTemplate tx) {
+                        UserRepository users, TokenCipher cipher, TransactionTemplate tx,
+                        AppProperties props) {
         this.drive = drive;
         this.accounts = accounts;
         this.seminars = seminars;
         this.users = users;
         this.cipher = cipher;
         this.tx = tx;
+        this.props = props;
     }
 
     public DriveStatusResponse status(Long userId) {
         Optional<DriveAccount> acc = accounts.findByUser_Id(userId);
         return new DriveStatusResponse(drive.isConfigured(), acc.isPresent(),
-                acc.map(DriveAccount::getConnectedAt).orElse(null));
+                acc.map(DriveAccount::getConnectedAt).orElse(null), props.mailConfigured());
     }
 
     /** Returns the Google consent URL; the state value is kept in the session to stop CSRF on the callback. */

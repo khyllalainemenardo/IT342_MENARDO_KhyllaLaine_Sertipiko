@@ -13,6 +13,7 @@ export default function SeminarDetailPage() {
   const [img, setImg] = useState(null)
   const [msg, setMsg] = useState({})
   const [busy, setBusy] = useState(false)
+  const [delivery, setDelivery] = useState(null)
 
   const load = useCallback(async () => {
     try {
@@ -30,6 +31,7 @@ export default function SeminarDetailPage() {
     }
   }, [id])
   useEffect(() => { load() }, [load])
+  useEffect(() => { org.driveStatus().then(setDelivery).catch(() => setDelivery(null)) }, [])
 
   async function run(fn, ok) {
     setBusy(true)
@@ -129,6 +131,19 @@ export default function SeminarDetailPage() {
       <div className="card" style={{ marginBottom: 16 }}>
         <h2 className="card-title">Release certificates</h2>
         <p className="muted small">Available after the seminar ends. Only participants who checked in and checked out during the seminar receive one.</p>
+        {delivery && !delivery.emailConfigured && (
+          <div className="alert alert-warn small">
+            Email sending is not set up on the server, so certificates will not be emailed yet. Participants can still
+            download them from My Certificates. Once email is configured, click Retry failed deliveries.
+          </div>
+        )}
+        {delivery && (!delivery.available || !delivery.connected) && (
+          <div className="alert alert-warn small">
+            {delivery.available
+              ? <>Google Drive is not connected, so certificates will not be saved to Drive. <Link to="/organizer/seminars">Connect Google Drive</Link> and they will be uploaded automatically.</>
+              : 'Saving to Google Drive is not set up on the server. Certificates are still issued and can be downloaded.'}
+          </div>
+        )}
         <div className="actions">
           <button className="btn btn-sm btn-primary" disabled={busy || s.phase !== 'ENDED' || !tpl}
             onClick={() => run(() => org.release(id))}>{locked ? 'Issue to remaining eligible' : 'Release certificates'}</button>

@@ -9,6 +9,7 @@ import edu.cit.sertipiko.dto.VerificationResponse;
 import edu.cit.sertipiko.entity.Certificate;
 import edu.cit.sertipiko.entity.CertificateTemplate;
 import edu.cit.sertipiko.entity.CompletionStatus;
+import edu.cit.sertipiko.entity.DriveStatus;
 import edu.cit.sertipiko.entity.RegistrationStatus;
 import edu.cit.sertipiko.entity.Registration;
 import edu.cit.sertipiko.entity.Seminar;
@@ -196,8 +197,34 @@ public class CertificateService {
         AfterCommit.run(() -> delivery.deliverAll(ids));
         String msg = ids.isEmpty()
                 ? (already > 0 ? "All eligible participants already have certificates." : "No participants completed the seminar.")
-                : ids.size() + " certificate(s) issued. They are being uploaded and emailed now.";
+                : ids.size() + " certificate(s) issued. They are being uploaded and emailed now." + deliveryWarning();
         return new ReleaseResponse(ids.size(), already, ids.size(), msg);
+    }
+
+    /**
+     * ISS-01: tells the organizer up front which delivery step will be skipped. Participants can
+     * always download the PDF from My Certificates, so nothing is lost.
+     */
+    private String deliveryWarning() {
+        if (props.mailConfigured()) {
+            return "";
+        }
+        return " Email sending is not set up on the server, so emails will be marked Failed until it is configured;"
+                + " participants can still download their certificates from My Certificates.";
+    }
+
+    /**
+     * ISS-01: after the organizer connects Google Drive, certificates that were skipped because
+     * Drive was not connected are uploaded automatically.
+     */
+    @Transactional
+    public int requeueDriveUploads(Long organizerId) {
+        List<Long> ids = certificates.findByOrganizerAndDriveStatus(organizerId, DriveStatus.NOT_CONNECTED).stream()
+                .filter(Certificate::requeueDriveUpload).map(Certificate::getId).toList();
+        if (!ids.isEmpty()) {
+            AfterCommit.run(() -> delivery.deliverAll(ids));
+        }
+        return ids.size();
     }
 
     @Transactional

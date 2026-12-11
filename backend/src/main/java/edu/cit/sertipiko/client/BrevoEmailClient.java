@@ -36,7 +36,7 @@ public class BrevoEmailClient {
     public void send(String toEmail, String toName, String subject, String html, String text,
                      List<Attachment> attachments) {
         if (!isConfigured()) {
-            throw new ExternalServiceException("Email is not configured on the server (BREVO_API_KEY / MAIL_FROM_EMAIL).");
+            throw new ExternalServiceException("Email sending is not set up on the server yet. Ask the administrator to configure it, then click Retry failed deliveries.");
         }
         AppProperties.Mail mail = appProperties.mail();
         Map<String, Object> body = new LinkedHashMap<>();
