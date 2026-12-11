@@ -1,6 +1,7 @@
 package edu.cit.sertipiko.service;
 
 import edu.cit.sertipiko.dto.MyRegistrationResponse;
+import edu.cit.sertipiko.dto.PageResponse;
 import edu.cit.sertipiko.dto.SeminarRequest;
 import edu.cit.sertipiko.dto.SeminarResponse;
 import edu.cit.sertipiko.entity.Attendance;
@@ -15,6 +16,9 @@ import edu.cit.sertipiko.repository.CertificateTemplateRepository;
 import edu.cit.sertipiko.repository.RegistrationRepository;
 import edu.cit.sertipiko.repository.SeminarRepository;
 import edu.cit.sertipiko.repository.UserRepository;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -56,8 +60,9 @@ public class SeminarService {
     // ---------- organizer ----------
 
     @Transactional(readOnly = true)
-    public List<SeminarResponse> listForOrganizer(Long organizerId) {
-        return toResponses(seminars.findByOrganizer(organizerId), null);
+    public PageResponse<SeminarResponse> listForOrganizer(Long organizerId, SeminarStatus status, int page, int size) {
+        Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "startTime"));
+        return PageResponse.of(seminars.pageByOrganizer(organizerId, status, pageable), l -> toResponses(l, null));
     }
 
     @Transactional(readOnly = true)
@@ -152,9 +157,10 @@ public class SeminarService {
     // ---------- admin ----------
 
     @Transactional(readOnly = true)
-    public List<SeminarResponse> listForAdmin(SeminarStatus status) {
-        return toResponses(status == null ? seminars.findAllWithOrganizer()
-                : seminars.findByStatusWithOrganizer(status), null);
+    public PageResponse<SeminarResponse> listForAdmin(SeminarStatus status, int page, int size) {
+        // A status filter (for example the pending queue) lists the soonest first; "all" lists the newest first.
+        Sort sort = status == null ? Sort.by(Sort.Direction.DESC, "createdAt") : Sort.by(Sort.Direction.ASC, "startTime");
+        return PageResponse.of(seminars.pageForAdmin(status, PageRequest.of(page, size, sort)), l -> toResponses(l, null));
     }
 
     @Transactional

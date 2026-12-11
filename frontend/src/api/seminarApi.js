@@ -6,7 +6,8 @@ const put = async (url, body) => (await api.put(url, body)).data
 
 // Organizer
 export const org = {
-  list: () => get('/api/organizer/seminars'),
+  // Paginated: returns { content, page, size, totalElements, totalPages }.
+  list: (params) => get('/api/organizer/seminars', params),
   get: (id) => get(`/api/organizer/seminars/${id}`),
   create: (body) => post('/api/organizer/seminars', body),
   update: (id, body) => put(`/api/organizer/seminars/${id}`, body),
@@ -38,7 +39,7 @@ export const part = {
 
 // Admin
 export const admin = {
-  seminars: (status) => get('/api/admin/seminars', status ? { status } : undefined),
+  seminars: (status, page = 0) => get('/api/admin/seminars', status ? { status, page } : { page }),
   approve: (id) => post(`/api/admin/seminars/${id}/approve`),
   reject: (id, reason) => post(`/api/admin/seminars/${id}/reject`, { reason }),
   report: (from, to) => get('/api/admin/reports', { from, to }),

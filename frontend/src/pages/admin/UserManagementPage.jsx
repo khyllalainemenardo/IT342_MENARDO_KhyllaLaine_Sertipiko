@@ -6,11 +6,14 @@ import { useAuth } from '../../auth/useAuth'
 import { ROLE_LABELS, ROLES } from '../../auth/roles'
 import Avatar from '../../components/Avatar'
 import Spinner from '../../components/Spinner'
+import Pager from '../../components/Pager'
 
 // FR-06: grant, revoke, and disable organizer accounts.
 export default function UserManagementPage() {
   const { user: me } = useAuth()
-  const [users, setUsers] = useState(null)
+  const [data, setData] = useState(null)
+  const [page, setPage] = useState(0)
+  const users = data?.content
   const [search, setSearch] = useState('')
   const [roleFilter, setRoleFilter] = useState('')
   const [error, setError] = useState('')
@@ -20,12 +23,12 @@ export default function UserManagementPage() {
   const load = useCallback(async () => {
     setError('')
     try {
-      setUsers(await listUsers({ search: search.trim(), role: roleFilter }))
+      setData(await listUsers({ search: search.trim(), role: roleFilter, page }))
     } catch (e) {
       setError(errorMessage(e, 'Could not load accounts.'))
-      setUsers([])
+      setData({ content: [], page: 0, totalPages: 0 })
     }
-  }, [search, roleFilter])
+  }, [search, roleFilter, page])
 
   useEffect(() => {
     const t = setTimeout(load, 250)
@@ -38,7 +41,7 @@ export default function UserManagementPage() {
     setNotice('')
     try {
       const updated = await action()
-      setUsers((list) => list.map((x) => (x.id === u.id ? { ...x, ...updated } : x)))
+      setData((d) => ({ ...d, content: d.content.map((x) => (x.id === u.id ? { ...x, ...updated } : x)) }))
       setNotice(successText)
     } catch (e) {
       setError(errorMessage(e, 'The change could not be saved.'))
@@ -57,6 +60,7 @@ export default function UserManagementPage() {
   }
 
   const toggleStatus = (u) =>
+    (u.enabled === false || window.confirm(`Disable ${u.fullName}? They will be signed out and cannot sign in until enabled again.`)) &&
     run(
       u,
       () => updateUserStatus(u.id, !u.enabled),
@@ -77,10 +81,10 @@ export default function UserManagementPage() {
           type="search"
           placeholder="Search name or email"
           value={search}
-          onChange={(e) => setSearch(e.target.value)}
+          onChange={(e) => { setSearch(e.target.value); setPage(0) }}
           aria-label="Search accounts"
         />
-        <select className="input" value={roleFilter} onChange={(e) => setRoleFilter(e.target.value)} aria-label="Filter by role">
+        <select className="input" value={roleFilter} onChange={(e) => { setRoleFilter(e.target.value); setPage(0) }} aria-label="Filter by role">
           <option value="">All roles</option>
           {Object.values(ROLES).map((r) => (
             <option key={r} value={r}>{ROLE_LABELS[r]}</option>
@@ -161,6 +165,7 @@ export default function UserManagementPage() {
           </table>
         </div>
       )}
+      <Pager data={data} onPage={setPage} disabled={busyId !== null} />
     </section>
   )
 }
