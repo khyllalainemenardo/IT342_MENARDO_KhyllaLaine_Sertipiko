@@ -50,6 +50,7 @@ public class AuthService {
         if (!domain.isEmpty() && !email.endsWith("@" + domain)) {
             throw ApiException.field("email", "Use your school email (@" + domain + ").");
         }
+        requirePrintableName(request.fullName());
         if (!request.password().equals(request.confirmPassword())) {
             throw ApiException.field("confirmPassword", "Passwords do not match.");
         }
@@ -97,6 +98,15 @@ public class AuthService {
             token = tokenGenerator.newToken();
         } while (userRepository.existsByQrToken(token));
         return token;
+    }
+
+    /** ISS-03: a name must be printable on certificates, or it would be missing from the PDF. */
+    public static void requirePrintableName(String fullName) {
+        java.util.Set<String> missing = CertificateFonts.unsupported(fullName);
+        if (!missing.isEmpty()) {
+            throw ApiException.field("fullName", "These characters cannot be printed on certificates: "
+                    + String.join(" ", missing) + ". Please use Latin, Greek, Cyrillic, Chinese, Japanese, or Korean letters.");
+        }
     }
 
     public static String normalizeEmail(String email) {

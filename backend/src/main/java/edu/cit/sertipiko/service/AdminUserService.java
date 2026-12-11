@@ -66,6 +66,7 @@ public class AdminUserService {
     public User updateName(Long targetId, String fullName) {
         User target = userRepository.findById(targetId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "User not found."));
+        AuthService.requirePrintableName(fullName);
         target.setFullName(AuthService.normalizeName(fullName));
         return userRepository.save(target);
     }
